@@ -6,10 +6,10 @@ streamed answers grounded in your documents, with source excerpts alongside
 the response.
 
 The application wraps the project's existing LangChain, Sentence Transformers,
-FAISS, and Groq implementation. It loads the existing `faiss_store` index and
-metadata rather than rebuilding them. When you upload a supported document,
-Atlas chunks and embeds its contents, then appends the new vectors and source
-metadata to that same index.
+FAISS, and Groq implementation. It loads the existing index and metadata under
+`backend/faiss_store/` rather than rebuilding them. When you upload a supported
+document, Atlas chunks and embeds its contents, then appends the new vectors and
+source metadata to that same index.
 
 ## What it does
 
@@ -38,8 +38,8 @@ metadata to that same index.
 
 ## Requirements
 
-- Python 3.14 or newer (the project currently selects Python 3.14 in
-  `.python-version`)
+- Python 3.14 or newer (the backend selects Python 3.14 in
+  `backend/.python-version`)
 - Node.js 20 or newer and npm
 - [uv](https://docs.astral.sh/uv/) for Python dependency management
 - A Groq API key to generate chat responses
@@ -160,20 +160,21 @@ backend/faiss_store/
 
 Keep these files together and back them up before making manual changes. If
 both files exist, the application loads them. If either is missing, the current
-RAG initialization path builds a new store from PDF files under `backend/data/`; that
-can take time and will write a new index. The current embedding model is
+RAG initialization path builds a new store from PDF files under `backend/data/`;
+that can take time and will write a new index. The current embedding model is
 `all-MiniLM-L6-v2`, and the default chunking configuration is 1,000 characters
 with 200 characters of overlap. Use the same embedding model when extending an
 existing index.
 
 ## Uploads and local data
 
-- Uploaded documents are stored under `backend/data/uploads/` using generated file
-  names to avoid collisions. Their original names are retained as source
+- Uploaded documents are stored under `backend/data/uploads/` using generated
+  file names to avoid collisions. Their original names are retained as source
   metadata.
 - Uploads are split into chunks and appended to
-  `backend/faiss_store/faiss.index` and `backend/faiss_store/metadata.pkl`. The API does not rebuild the existing index for
-  each upload.
+  `backend/faiss_store/faiss.index` and
+  `backend/faiss_store/metadata.pkl`. The API does not rebuild the existing
+  index for each upload.
 - Chat history is stored in `backend/data/chat_history.sqlite3`.
 - The existing files under `backend/data/` remain the project's document corpus.
 
@@ -193,7 +194,7 @@ All routes are prefixed with `/api`.
 | `GET` | `/conversations/{id}/messages` | Read a conversation's messages and sources |
 | `DELETE` | `/conversations/{id}` | Delete a conversation and its messages |
 | `POST` | `/conversations/{id}/messages` | Save a question and stream an AI answer |
-| `GET` | `/documents` | List supported files under `data/` and report indexed chunk count |
+| `GET` | `/documents` | List supported files under `backend/data/` and report indexed chunk count |
 | `POST` | `/documents/upload` | Upload, chunk, embed, and append a document |
 
 ### Create a conversation
@@ -243,17 +244,40 @@ at <http://localhost:8000/docs> when the backend is running.
 ```text
 .
 ├── backend/
+│   ├── app.py            # Original RAG example script
 │   ├── api/
 │   │   ├── database.py   # SQLite conversation and message storage
 │   │   └── main.py       # FastAPI routes, streaming, and document uploads
 │   ├── data/             # Existing documents and local application data
 │   ├── faiss_store/      # Existing FAISS index and metadata
 │   ├── notebook/         # Reference notebooks for the original pipeline
-│   ├── src/              # RAG, embedding, document loading, FAISS modules
+│   ├── src/
+│   │   ├── data_loader.py # Document loading
+│   │   ├── embedding.py   # Chunking and embedding pipeline
+│   │   ├── search.py      # RAG retrieval and Groq answer generation
+│   │   └── vectorstore.py # FAISS operations
+│   ├── .python-version   # Backend Python version
 │   ├── .env              # Local Groq key; create this file yourself
-│   └── pyproject.toml    # Backend dependencies and configuration
+│   ├── pyproject.toml    # Backend dependencies and configuration
+│   └── uv.lock           # Locked backend dependencies
 ├── web/
-│   ├── src/              # React + TypeScript application and styles
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── ChatPanel.tsx
+│   │   │   ├── Composer.tsx
+│   │   │   ├── DocumentsDrawer.tsx
+│   │   │   ├── DropOverlay.tsx
+│   │   │   ├── MessageList.tsx
+│   │   │   ├── Sidebar.tsx
+│   │   │   ├── Topbar.tsx
+│   │   │   └── WelcomeScreen.tsx
+│   │   ├── hooks/
+│   │   │   └── useAtlas.ts # Conversation, streaming, and upload state
+│   │   ├── lib/           # API client and UI helpers
+│   │   ├── App.tsx        # Page composition
+│   │   ├── main.tsx       # React application entry point
+│   │   ├── styles.css     # Global application styles
+│   │   └── types.ts       # Shared frontend data types
 │   ├── package.json      # Frontend dependencies and scripts
 │   └── vite.config.ts    # Vite configuration and API proxy
 └── README.md
