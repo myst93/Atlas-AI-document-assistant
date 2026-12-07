@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.7.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/components/ChatPanel.tsx","./src/components/Composer.tsx","./src/components/DocumentsDrawer.tsx","./src/components/DropOverlay.tsx","./src/components/MessageList.tsx","./src/components/Sidebar.tsx","./src/components/Topbar.tsx","./src/components/WelcomeScreen.tsx","./src/hooks/useAtlas.ts","./src/lib/api.ts","./src/lib/helpers.ts"],"version":"5.7.3"}
