@@ -2,13 +2,18 @@ import faiss
 import pickle
 import numpy as np
 import os
+from pathlib import Path
 from typing import List,Any
 from sentence_transformers import SentenceTransformer
-from src.embedding import EmbeddingPipeline
+from backend.src.embedding import EmbeddingPipeline
 
 class FaissVectorStore:
     def __init__(self, persist_dir="faiss_store",embedding_model:str="all-MiniLM-L6-v2",chunk_size:int =1000,chunk_overlap:int = 200):
-        self.persist_dir = persist_dir
+        backend_dir = Path(__file__).resolve().parents[1]
+        persist_path = Path(persist_dir)
+        if not persist_path.is_absolute():
+            persist_path = backend_dir / persist_path
+        self.persist_dir = str(persist_path)
         os.makedirs(self.persist_dir,exist_ok=True)
         # self.index=None
         self.embedding_model = embedding_model

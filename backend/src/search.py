@@ -1,11 +1,14 @@
 
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
-from src.vectorstore import FaissVectorStore
+from backend.src.vectorstore import FaissVectorStore
 from langchain_groq import ChatGroq
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-load_dotenv()
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BACKEND_DIR / ".env")
 
 class RAGSearch:
     def __init__(
@@ -15,17 +18,19 @@ class RAGSearch:
         llm_model: str = "openai/gpt-oss-120b",
         require_llm: bool = True,
     ):
-        self.vectorstore = FaissVectorStore(persist_dir, embedding_model)
+        persist_path = Path(persist_dir)
+        if not persist_path.is_absolute():
+            persist_path = BACKEND_DIR / persist_path
+        self.vectorstore = FaissVectorStore(str(persist_path), embedding_model)
 
         # Load or build vectorstore
-        faiss_path = os.path.join(persist_dir, "faiss.index")
-        meta_path = os.path.join(persist_dir, "metadata.pkl")
+        faiss_path = persist_path / "faiss.index"
+        meta_path = persist_path / "metadata.pkl"
 
         if not (os.path.exists(faiss_path) and os.path.exists(meta_path)):
-            from src.data_loader import load_all_documents
+            from backend.src.data_loader import load_all_documents
 
-            data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
-            docs = load_all_documents(data_dir)
+            docs = load_all_documents(str(BACKEND_DIR / "data"))
             self.vectorstore.build_from_documents(docs)
         else:
             self.vectorstore.load()

@@ -22,8 +22,8 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 FAISS_DIR = ROOT_DIR / "faiss_store"
 load_dotenv(ROOT_DIR / ".env")
 
-from api.database import ChatDatabase
-from src.search import RAGSearch
+from backend.api.database import ChatDatabase
+from backend.src.search import RAGSearch
 
 logger = logging.getLogger(__name__)
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
@@ -273,6 +273,6 @@ def upload_document(file: UploadFile = File(...)):
     }
 
 
-WEB_DIST = ROOT_DIR / "web" / "dist"
+WEB_DIST = ROOT_DIR.parent / "web" / "dist"
 if WEB_DIST.is_dir():
     app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

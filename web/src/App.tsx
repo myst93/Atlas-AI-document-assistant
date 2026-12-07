@@ -50,6 +50,13 @@ type DocumentInfo = {
 };
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
+function createLocalId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 const PROMPTS = [
   {
     icon: Search,
@@ -174,12 +181,12 @@ function App() {
     setStreaming(true);
     let conversationId = activeId;
     const userMessage: Message = {
-      id: crypto.randomUUID(),
+      id: createLocalId(),
       role: "user",
       content,
       sources: [],
     };
-    const assistantId = crypto.randomUUID();
+    const assistantId = createLocalId();
 
     try {
       if (!conversationId) {

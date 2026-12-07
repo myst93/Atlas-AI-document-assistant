@@ -1,7 +1,7 @@
-from src.data_loader import load_all_documents
-from src.embedding import EmbeddingPipeline
-from src.vectorstore import FaissVectorStore
-from src.search import RAGSearch
+from backend.src.data_loader import load_all_documents
+from backend.src.embedding import EmbeddingPipeline
+from backend.src.vectorstore import FaissVectorStore
+from backend.src.search import RAGSearch
 
 #Example usage
 

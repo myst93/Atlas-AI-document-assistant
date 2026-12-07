@@ -2,7 +2,7 @@ from typing import List,Any
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sentence_transformers import SentenceTransformer
 import numpy as np
-from src.data_loader import load_all_documents
+from backend.src.data_loader import load_all_documents
 
 class EmbeddingPipeline:
     def __init__(

@@ -52,7 +52,7 @@ Hugging Face Hub.
 
 ### 1. Configure the Groq API key
 
-Create a `.env` file in the project root:
+Create a `.env` file in `backend/`:
 
 ```dotenv
 groq_api_key=your_groq_api_key
@@ -67,7 +67,7 @@ answer requires it. Without a key, the chat endpoint returns HTTP 503.
 From the project root:
 
 ```bash
-uv sync
+uv sync --project backend
 ```
 
 ### 3. Install frontend dependencies
@@ -84,7 +84,7 @@ npm ci
 Start the backend from the project root:
 
 ```bash
-uv run uvicorn api.main:app --reload
+uv run --project backend uvicorn backend.api.main:app --reload
 ```
 
 In another terminal, start the Vite development server:
@@ -92,6 +92,12 @@ In another terminal, start the Vite development server:
 ```bash
 cd web
 npm run dev
+```
+
+Alternatively, run both development servers from `web/`:
+
+```bash
+npm run dev:full
 ```
 
 Open the URL printed by Vite (by default
@@ -119,7 +125,7 @@ npm run build
 Then, from the project root, run the API:
 
 ```bash
-uv run uvicorn api.main:app --host 0.0.0.0 --port 8000
+uv run --project backend uvicorn backend.api.main:app --host 0.0.0.0 --port 8000
 ```
 
 If `web/dist` exists, FastAPI serves the built frontend and the API from the
@@ -147,14 +153,14 @@ origins. The default CORS origins are `http://localhost:5173` and
 The existing vector store is expected at:
 
 ```text
-faiss_store/
+backend/faiss_store/
 ├── faiss.index
 └── metadata.pkl
 ```
 
 Keep these files together and back them up before making manual changes. If
 both files exist, the application loads them. If either is missing, the current
-RAG initialization path builds a new store from PDF files under `data/`; that
+RAG initialization path builds a new store from PDF files under `backend/data/`; that
 can take time and will write a new index. The current embedding model is
 `all-MiniLM-L6-v2`, and the default chunking configuration is 1,000 characters
 with 200 characters of overlap. Use the same embedding model when extending an
@@ -162,14 +168,14 @@ existing index.
 
 ## Uploads and local data
 
-- Uploaded documents are stored under `data/uploads/` using generated file
+- Uploaded documents are stored under `backend/data/uploads/` using generated file
   names to avoid collisions. Their original names are retained as source
   metadata.
-- Uploads are split into chunks and appended to `faiss_store/faiss.index` and
-  `faiss_store/metadata.pkl`. The API does not rebuild the existing index for
+- Uploads are split into chunks and appended to
+  `backend/faiss_store/faiss.index` and `backend/faiss_store/metadata.pkl`. The API does not rebuild the existing index for
   each upload.
-- Chat history is stored in `data/chat_history.sqlite3`.
-- The existing files under `data/` remain the project's document corpus.
+- Chat history is stored in `backend/data/chat_history.sqlite3`.
+- The existing files under `backend/data/` remain the project's document corpus.
 
 The upload API accepts `.pdf`, `.txt`, `.md`, and `.csv` files, up to 15 MB
 each. These local data files, the SQLite database, and uploads are not
@@ -236,38 +242,36 @@ at <http://localhost:8000/docs> when the backend is running.
 
 ```text
 .
-├── api/
-│   ├── database.py       # SQLite conversation and message storage
-│   └── main.py           # FastAPI routes, streaming, and document uploads
-├── data/                 # Existing documents and local application data
-├── faiss_store/          # Existing FAISS index and metadata
-├── notebook/             # Reference notebooks for the original pipeline
-├── src/
-│   ├── data_loader.py    # Existing document loading code
-│   ├── embedding.py      # Existing chunking and embedding pipeline
-│   ├── search.py         # RAG retrieval and Groq answer generation
-│   └── vectorstore.py    # Existing FAISS operations
+├── backend/
+│   ├── api/
+│   │   ├── database.py   # SQLite conversation and message storage
+│   │   └── main.py       # FastAPI routes, streaming, and document uploads
+│   ├── data/             # Existing documents and local application data
+│   ├── faiss_store/      # Existing FAISS index and metadata
+│   ├── notebook/         # Reference notebooks for the original pipeline
+│   ├── src/              # RAG, embedding, document loading, FAISS modules
+│   ├── .env              # Local Groq key; create this file yourself
+│   └── pyproject.toml    # Backend dependencies and configuration
 ├── web/
 │   ├── src/              # React + TypeScript application and styles
 │   ├── package.json      # Frontend dependencies and scripts
 │   └── vite.config.ts    # Vite configuration and API proxy
-├── .env                  # Local Groq key; create this file yourself
-├── pyproject.toml        # Python project and dependencies
-└── requirements.txt      # Python requirements alternative
+└── README.md
 ```
 
 ## Troubleshooting
 
-- **Chat returns “Configure groq_api_key”:** Check that the project-root
-  `.env` contains `groq_api_key=...`, then restart the API process.
+- **Chat returns “Configure groq_api_key”:** Check that `backend/.env`
+  contains `groq_api_key=...`, then restart the API process.
 - **The API cannot find the FAISS store:** Check that both `faiss.index` and
-  `metadata.pkl` exist in `faiss_store/`. The fallback build reads PDFs from
-  `data/`, and rebuilding replaces the index files.
+  `metadata.pkl` exist in `backend/faiss_store/`. The fallback build reads PDFs
+  from `backend/data/`, and rebuilding replaces the index files.
 - **The first start is slow or cannot load embeddings:** Sentence Transformers
   may be downloading `all-MiniLM-L6-v2`; check network access and try again.
-- **The frontend cannot reach the API:** In development, keep Uvicorn on
-  `127.0.0.1:8000`. For a separate frontend/API deployment, set `VITE_API_URL`
-  and allow the frontend origin in `FRONTEND_ORIGINS`.
+- **The frontend cannot reach the API:** Start the backend with
+  `uv run --project backend uvicorn backend.api.main:app --reload` and keep
+  Uvicorn on `127.0.0.1:8000`. For a separate frontend/API deployment, set
+  `VITE_API_URL` and allow the frontend origin in `FRONTEND_ORIGINS`.
 - **An upload is rejected:** Check that the file is a non-empty PDF, TXT,
   Markdown, or CSV and is no larger than 15 MB.
 

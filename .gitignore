@@ -13,3 +13,5 @@ web/node_modules/
 web/dist/
 data/uploads/
 data/chat_history.sqlite3
+backend/data/uploads/
+backend/data/chat_history.sqlite3
