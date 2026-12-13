@@ -9,7 +9,8 @@ The application wraps the project's existing LangChain, Sentence Transformers,
 FAISS, and Groq implementation. It loads the existing index and metadata under
 `backend/faiss_store/` rather than rebuilding them. When you upload a supported
 document, Atlas chunks and embeds its contents, then appends the new vectors and
-source metadata to that same index.
+source metadata to that same index. 
+
 
 ## What it does
 
