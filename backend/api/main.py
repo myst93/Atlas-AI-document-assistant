@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import threading
+from time import perf_counter
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -94,6 +95,9 @@ def source_payload(result: dict[str, Any]) -> dict[str, Any]:
         "page": page,
         "excerpt": str(metadata.get("text", ""))[:360],
         "distance": float(result["distance"]),
+        **{key: result.get(key) for key in (
+            "rrf_score", "rrf_rank", "bm25_rank", "faiss_rank", "rerank_score"
+        )},
     }
 
 
@@ -101,9 +105,32 @@ def source_payload(result: dict[str, Any]) -> dict[str, Any]:
 def health():
     return {
         "status": "ok",
+        "reranking": os.getenv("ATLAS_RERANK", "1") == "1",
+        "custom_reranker": bool(os.getenv("ATLAS_RERANK_MODEL")),
+        "tracing_requested": os.getenv("LANGSMITH_TRACING", "").lower() == "true",
         "llm_configured": bool(os.getenv("groq_api_key")),
         "faiss_available": (FAISS_DIR / "faiss.index").is_file()
         and (FAISS_DIR / "metadata.pkl").is_file(),
+    }
+
+
+@app.post("/api/search")
+def inspect_search(request: SendMessageRequest):
+    """Run the chat retrieval graph without generating an answer or saving a turn."""
+    query = request.content.strip()
+    if not query:
+        raise HTTPException(status_code=422, detail="Enter a search query.")
+    started = perf_counter()
+    try:
+        hits = get_rag().retrieve(query, request.top_k, all_candidates=True)
+    except Exception as error:
+        logger.exception("Search inspection failed")
+        raise HTTPException(
+            status_code=503, detail="Search unavailable. Check the index and model downloads."
+        ) from error
+    return {
+        "elapsed_ms": round((perf_counter() - started) * 1000),
+        "candidates": [source_payload(hit) for hit in hits],
     }
 
 

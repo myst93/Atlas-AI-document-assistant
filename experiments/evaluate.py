@@ -37,6 +37,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("cases", type=Path)
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--report", type=Path, help="Export score rows for Search lab")
     args = parser.parse_args()
     rag = RAGSearch()
     cases = [
@@ -53,5 +54,17 @@ if __name__ == "__main__":
         ],
         raise_exceptions=True,
     )
+    if args.report:
+        import math
+
+        rows = [
+            {
+                key: float(value) if math.isfinite(value) else None
+                for key, value in row.items()
+            }
+            for row in result.scores
+        ]
+        with args.report.open("x", encoding="utf-8") as report:
+            json.dump(rows, report, allow_nan=False, indent=2)
     print(json.dumps(result.scores, indent=2))
     print(result)

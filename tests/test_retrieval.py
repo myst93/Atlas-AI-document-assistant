@@ -69,3 +69,16 @@ def test_no_reranking(hybrid, monkeypatch):
     assert run("  ") == []
     assert run("beta", 1)[0]["index"] == 1
     assert hybrid.encoder is None
+
+
+def test_lab_keeps_candidates_and_original_ranks(hybrid):
+    hybrid.encoder = Mock()
+    hybrid.encoder.predict.return_value = [0.1, 0.9]
+    run = workflow(hybrid, None)
+    results = run("beta", 1, all_candidates=True)
+    assert len(results) == 2
+    assert results[0]["rrf_rank"] == 2
+    assert results[0]["bm25_rank"] is None
+    assert results[0]["faiss_rank"] == 1
+    assert results[1]["bm25_rank"] == 1
+    assert run("beta", 1) == results[:1]

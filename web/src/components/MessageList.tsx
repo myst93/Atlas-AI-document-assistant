@@ -20,7 +20,9 @@ export function MessageList({ messages, streaming, scrollRef }: MessageListProps
           {messages.map((message) => (
             <article className={`message-row ${message.role}`} key={message.id}>
               {message.role === "assistant" ? (
-                <div className="assistant-avatar"><Sparkles size={15} /></div>
+                <div className="assistant-avatar">
+                  <Sparkles size={15} />
+                </div>
               ) : (
                 <div className="user-avatar">Y</div>
               )}
@@ -36,7 +38,12 @@ export function MessageList({ messages, streaming, scrollRef }: MessageListProps
                     </ReactMarkdown>
                   </div>
                 ) : streaming && message.role === "assistant" ? (
-                  <div className="thinking"><span /><span /><span /><em>Thinking through your question</em></div>
+                  <div className="thinking">
+                    <span />
+                    <span />
+                    <span />
+                    <em>Thinking through your question</em>
+                  </div>
                 ) : null}
                 {message.role === "assistant" && message.sources.length > 0 && (
                   <div className="source-list">
@@ -46,13 +53,24 @@ export function MessageList({ messages, streaming, scrollRef }: MessageListProps
                     {message.sources.map((source, index) => (
                       <details className="source-card" key={`${source.title}-${index}`}>
                         <summary>
-                          <span className="source-file-icon"><FileText size={14} /></span>
+                          <span className="source-file-icon">
+                            <FileText size={14} />
+                          </span>
                           <span className="source-title">
-                            {source.title}{source.page ? <small> · Page {source.page}</small> : null}
+                            {source.title}
+                            {source.page ? <small> · Page {source.page}</small> : null}
                           </span>
                           <ChevronDown size={14} className="source-chevron" />
                         </summary>
                         <p>{source.excerpt || "This source is part of your indexed knowledge base."}</p>
+                        {source.rrf_rank != null && (
+                          <div className="rank-line">
+                            BM25 {source.bm25_rank ?? "—"} · FAISS {source.faiss_rank ?? "—"} · Fusion #
+                            {source.rrf_rank} → Final #{index + 1}
+                            {source.rerank_score != null &&
+                              ` · Cross-encoder ${source.rerank_score.toFixed(3)}`}
+                          </div>
+                        )}
                       </details>
                     ))}
                   </div>
@@ -61,7 +79,9 @@ export function MessageList({ messages, streaming, scrollRef }: MessageListProps
             </article>
           ))}
           {streaming && messages[messages.length - 1]?.content && (
-            <div className="streaming-indicator"><span /> Atlas is writing</div>
+            <div className="streaming-indicator">
+              <span /> Atlas is writing
+            </div>
           )}
         </section>
       </div>
