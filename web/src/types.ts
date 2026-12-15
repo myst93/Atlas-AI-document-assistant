@@ -3,6 +3,11 @@ export type Source = {
   page: number | null;
   excerpt: string;
   distance: number;
+  bm25_rank?: number | null;
+  faiss_rank?: number | null;
+  rrf_rank?: number | null;
+  rrf_score?: number | null;
+  rerank_score?: number | null;
 };
 
 export type Message = {

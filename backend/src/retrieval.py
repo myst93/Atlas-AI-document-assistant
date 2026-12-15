@@ -65,9 +65,12 @@ class Hybrid:
         limit = min(len(store.metadata), max(20, top_k * 3))
         vector = store.model.encode([query]).astype("float32")
         dense = [int(r["index"]) for r in store.search(vector, limit)]
-        fused = rrf(dense, self.lexical.rank(query, limit))
+        sparse = self.lexical.rank(query, limit)
+        fused = rrf(dense, sparse)
+        bm25 = {idx: rank for rank, idx in enumerate(sparse, 1)}
+        faiss = {idx: rank for rank, idx in enumerate(dense, 1)}
         results = []
-        for idx, score in fused[:limit]:
+        for rank, (idx, score) in enumerate(fused[:limit], 1):
             metadata = store.metadata[idx]
             if metadata.get("text", "").strip():
                 delta = store.index.reconstruct(idx) - vector[0]
@@ -77,6 +80,9 @@ class Hybrid:
                         "metadata": metadata,
                         "distance": float(delta @ delta),
                         "rrf_score": score,
+                        "rrf_rank": rank,
+                        "bm25_rank": bm25.get(idx),
+                        "faiss_rank": faiss.get(idx),
                     }
                 )
         return results
@@ -144,10 +150,10 @@ def workflow(hybrid, llm, store_lock=None):
     compiled = graph.compile()
 
     @traceable(name="Atlas retrieval")
-    def run(query, top_k=5, history=None):
+    def run(query, top_k=5, history=None, *, all_candidates=False):
         state = compiled.invoke(
             {"query": query, "top_k": top_k, "history": history or []}
         )
-        return state["results"][:top_k]
+        return state["results"] if all_candidates else state["results"][:top_k]
 
     return run

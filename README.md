@@ -11,6 +11,24 @@ FAISS, and Groq implementation. It loads the existing index and metadata under
 document, Atlas chunks and embeds its contents, then appends the new vectors and
 source metadata to that same index. 
 
+## Inspect a search
+
+Open **Search lab** in the top bar. Upload documents or use the existing
+index, enter a query and select **Run search**. Switch between BM25, FAISS,
+RRF and Final to compare the same candidate pool. The lab runs a standalone
+query without generating a chat reply. LangSmith can still trace it if enabled.
+**Use in chat** copies the question to the composer. Chat uses five results
+and can rewrite follow-ups based on history. Expand a source to inspect its ranks.
+
+![Atlas search lab with five sample documents](docs/search-lab.png)
+
+[Mobile preview](docs/search-lab-mobile.png)
+
+For offline evaluation, add `--report scores.json` to the RAGAS command below.
+Choose a new filename for each run. Open **RAGAS evaluation** in Search lab
+to inspect the file locally. Cases follow input order. Means exclude missing
+values. The report exports scores only.
+
 
 ## What it does
 
