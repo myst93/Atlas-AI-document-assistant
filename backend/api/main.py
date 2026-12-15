@@ -25,6 +25,7 @@ load_dotenv(ROOT_DIR / ".env")
 
 from backend.api.database import ChatDatabase
 from backend.src.search import RAGSearch
+from backend.src.observability import chat_run, configuration, search_run, verify
 
 logger = logging.getLogger(__name__)
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
@@ -107,11 +108,17 @@ def health():
         "status": "ok",
         "reranking": os.getenv("ATLAS_RERANK", "1") == "1",
         "custom_reranker": bool(os.getenv("ATLAS_RERANK_MODEL")),
-        "tracing_requested": os.getenv("LANGSMITH_TRACING", "").lower() == "true",
+        "tracing_requested": configuration() != "off",
+        "tracing": configuration(),
         "llm_configured": bool(os.getenv("groq_api_key")),
         "faiss_available": (FAISS_DIR / "faiss.index").is_file()
         and (FAISS_DIR / "metadata.pkl").is_file(),
     }
+
+
+@app.get("/api/traces/{run_id}")
+def verify_trace(run_id: str):
+    return verify(run_id)
 
 
 @app.post("/api/search")
@@ -122,13 +129,14 @@ def inspect_search(request: SendMessageRequest):
         raise HTTPException(status_code=422, detail="Enter a search query.")
     started = perf_counter()
     try:
-        hits = get_rag().retrieve(query, request.top_k, all_candidates=True)
+        hits, trace_id = search_run(get_rag(), query, request.top_k)
     except Exception as error:
         logger.exception("Search inspection failed")
         raise HTTPException(
             status_code=503, detail="Search unavailable. Check the index and model downloads."
         ) from error
     return {
+        "trace_id": trace_id,
         "elapsed_ms": round((perf_counter() - started) * 1000),
         "candidates": [source_payload(hit) for hit in hits],
     }
@@ -180,12 +188,17 @@ def send_message(conversation_id: str, request: SendMessageRequest):
     def event_stream():
         answer_parts: list[str] = []
         try:
-            results = rag.retrieve(request.content, top_k=request.top_k, history=history)
-            sources = [source_payload(result) for result in results if result.get("metadata")]
-            yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
-            for token in rag.stream_answer(request.content, results, history):
-                answer_parts.append(token)
-                yield f"event: token\ndata: {json.dumps(token)}\n\n"
+            sources = []
+            for kind, value in chat_run(
+                rag, request.content, request.top_k, history,
+                langsmith_extra={"metadata": {"thread_id": conversation_id}},
+            ):
+                if kind == "results":
+                    sources = [source_payload(hit) for hit in value if hit.get("metadata")]
+                    kind, value = "sources", sources
+                elif kind == "token":
+                    answer_parts.append(value)
+                yield f"event: {kind}\ndata: {json.dumps(value)}\n\n"
             answer = "".join(answer_parts)
             if answer:
                 database.add_message(conversation_id, "assistant", answer, sources)

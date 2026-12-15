@@ -1,3 +1,4 @@
+import { TraceCheck } from "./TraceCheck";
 import { Evaluation } from "./Evaluation";
 import { useEffect, useState } from "react";
 import { ArrowRight, FileText, Search, Network, Layers, ListOrdered, ScanText } from "lucide-react";
@@ -8,9 +9,9 @@ type Health = {
   llm_configured: boolean;
   reranking: boolean;
   custom_reranker: boolean;
-  tracing_requested: boolean;
+  tracing: "off" | "missing_key" | "configured";
 };
-type Run = { candidates: Source[]; elapsed_ms: number; query: string; limit: number };
+type Run = { trace_id?: string;  candidates: Source[]; elapsed_ms: number; query: string; limit: number };
 const stages = [
   { label: "BM25", icon: ScanText, description: "Keyword matches" },
   { label: "FAISS", icon: Network, description: "Semantic matches" },
@@ -112,7 +113,7 @@ export function SearchLab({
               <span>
                 Reranker {health.reranking ? (health.custom_reranker ? "· custom" : "· MiniLM") : "off"}
               </span>
-              <span>LangSmith {health.tracing_requested ? "requested" : "off"}</span>
+              <span>LangSmith {health.tracing === "missing_key" ? "needs API key" : health.tracing ?? "unknown"}</span>
             </>
           )}
         </div>
@@ -171,6 +172,7 @@ export function SearchLab({
                 Use in chat <ArrowRight size={15} />
               </button>
             </div>
+            {run.trace_id && <TraceCheck key={run.trace_id} id={run.trace_id} />}
             <p className="lab-hint">
               Ranks within the fused candidate pool. A dash means no match in that list. Scores are not
               probabilities.

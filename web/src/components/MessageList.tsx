@@ -1,3 +1,4 @@
+import { TraceCheck } from "./TraceCheck";
 import type { RefObject } from "react";
 import { BookOpen, ChevronDown, FileText, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -45,6 +46,7 @@ export function MessageList({ messages, streaming, scrollRef }: MessageListProps
                     <em>Thinking through your question</em>
                   </div>
                 ) : null}
+                {message.traceId && <TraceCheck key={message.traceId} id={message.traceId} />}
                 {message.role === "assistant" && message.sources.length > 0 && (
                   <div className="source-list">
                     <div className="source-heading">
