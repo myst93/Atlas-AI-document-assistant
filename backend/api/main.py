@@ -62,6 +62,7 @@ def get_rag() -> RAGSearch:
                 _rag = RAGSearch(
                     persist_dir=str(FAISS_DIR),
                     require_llm=False,
+                    store_lock=_vector_store_lock,
                 )
     return _rag
 
@@ -152,8 +153,7 @@ def send_message(conversation_id: str, request: SendMessageRequest):
     def event_stream():
         answer_parts: list[str] = []
         try:
-            with _vector_store_lock:
-                results = rag.vectorstore.query(request.content, top_k=request.top_k)
+            results = rag.retrieve(request.content, top_k=request.top_k, history=history)
             sources = [source_payload(result) for result in results if result.get("metadata")]
             yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
             for token in rag.stream_answer(request.content, results, history):

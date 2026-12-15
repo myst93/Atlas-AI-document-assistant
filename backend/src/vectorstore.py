@@ -31,7 +31,7 @@ class FaissVectorStore:
         emb_pipe=EmbeddingPipeline(model_name=self.embedding_model,chunk_size=self.chunk_size,chunk_overlap=self.chunk_overlap)
         chunks=emb_pipe.chunk_documents(documents)
         embeddings = emb_pipe.embed_chunks(chunks)
-        metadatas = [{"text": chunk.page_content} for chunk in chunks]
+        metadatas = [{**chunk.metadata, "text": chunk.page_content} for chunk in chunks]
         self.add_embeddings(np.array(embeddings).astype('float32'),metadatas)
         self.save()
 
@@ -77,7 +77,9 @@ class FaissVectorStore:
         results = []
 
         for idx, dist in zip(I[0], D[0]):
-            meta = self.metadata[idx] if idx < len(self.metadata) else None
+            if not 0 <= idx < len(self.metadata):
+                continue
+            meta = self.metadata[idx]
             results.append({
                 "index": idx,
                 "distance": dist,

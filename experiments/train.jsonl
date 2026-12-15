@@ -1,0 +1,4 @@
+{"query":"How do I install Atlas?","passage":"Run uv sync from the backend directory to install dependencies.","label":1}
+{"query":"How do I install Atlas?","passage":"Source cards show the filename and page.","label":0}
+{"query":"Which database holds conversations?","passage":"Atlas stores conversation history in SQLite.","label":1}
+{"query":"Which database holds conversations?","passage":"FAISS searches document embeddings.","label":0}

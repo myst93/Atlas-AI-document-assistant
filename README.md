@@ -15,7 +15,7 @@ source metadata to that same index.
 ## What it does
 
 - **Ask questions about your documents.** Relevant passages are retrieved from
-  the local FAISS index and supplied to the Groq chat model as context.
+  BM25 and FAISS, fused, reranked and supplied to the Groq chat model as context.
 - **Stream answers as they are generated.** The chat API sends server-sent
   events, and the web interface renders the response as it arrives.
 - **See where answers came from.** Responses include retrieved source names,
@@ -175,7 +175,7 @@ origins. The default CORS origins are `http://localhost:5173` and
 1. The frontend submits a question to the conversation messages endpoint.
 2. The backend embeds the question using the same Sentence Transformers model
    used by the existing vector store.
-3. FAISS returns the nearest passages (five by default).
+3. LangGraph plans the search, combines BM25 and FAISS using reciprocal rank fusion and reranks passages with a cross-encoder (five results by default).
 4. The backend sends the retrieved context, recent conversation history, and
    question to the configured Groq model.
 5. The response is streamed to the browser as text events. Retrieved sources
@@ -337,3 +337,74 @@ does not implement user authentication or authorization, and uploaded files and
 chat history are stored locally. Do not expose it directly to the public
 internet without adding appropriate authentication, access controls, and
 deployment-specific safeguards. Keep `.env` private and do not commit API keys.
+
+## Hybrid retrieval and experiments
+
+Chat and the CLI use the same LangGraph retrieval workflow. On follow-ups,
+Groq rewrites the question using up to six prior messages (one additional
+model call). The original question still drives the streamed answer.
+BM25 indexes the stored text in memory on first search and refreshes after
+uploads. FAISS and BM25 each nominate up to max(20, 3 × top_k) chunks.
+Each rank contributes 1/(60 + rank) to its chunk. A Sentence Transformers
+cross-encoder scores the leading fused candidates, skipping empty or
+single-result sets. Source distance remains squared L2, so it can appear
+out of order. Existing chunks without page metadata need re-ingestion to
+recover page numbers.
+
+The first reranked request downloads cross-encoder/ms-marco-MiniLM-L-6-v2.
+Set ATLAS_RERANK=0 in backend/.env to run fusion alone on small hosts.
+Restart after changing settings. LangGraph and LangSmith are already in
+the backend uv lock through LangChain.
+
+### Optional tracing
+
+Set LANGSMITH_TRACING=true, LANGSMITH_PROJECT=atlas and LANGSMITH_API_KEY
+in backend/.env and restart. Check Atlas retrieval and the Groq model runs
+in LangSmith. Enable only for approved data. Traces can include chat history,
+questions, retrieved text and generated answers. Keep secrets out of Git.
+
+### Offline tests and model training
+
+Run from the repository root in a separate Python 3.12 environment for
+the experiment dependencies. The web server keeps its Python 3.14 lock.
+
+```bash
+uv venv --python 3.12 .venv
+source .venv/bin/activate
+uv pip install pytest -r experiments/requirements.txt
+HF_HUB_OFFLINE=1 python -m pytest -q
+python -m experiments.train experiments/train.jsonl artifacts/run1 --epochs 1
+```
+
+The four synthetic pairs exercise training only. Replace them with reviewed
+query/passage pairs, including difficult negatives. Keep evaluation questions
+separate. LoRA tunes attention query/value projections and trains the
+classification head. The output contains adapter/ and merged/. Set
+ATLAS_RERANK_MODEL to the absolute path of merged/ and restart to use it.
+Mount that directory in the container if using Docker. Remove the variable
+to revert. No FAISS rebuild is needed.
+
+### RAGAS evaluation
+
+Upload a test document, then create experiments/private/cases.jsonl with
+one JSON object per line. For example, for a document stating that returns
+are accepted within 30 days, use the following row.
+
+```json
+{"question":"How long is the return window?","reference":"30 days."}
+```
+
+Run `python -m experiments.evaluate experiments/private/cases.jsonl` with
+groq_api_key configured. This sends answers, references and passages to
+Groq for judging and consumes API quota. Compare per-question faithfulness,
+context precision and context recall on the same index and questions with
+reranking off, default and tuned. Review disagreements manually since the
+generator and judge use the same model.
+
+### Delivery
+
+GitHub Actions runs pytest and builds and import-checks the Docker image.
+For deployment, configure the production environment secret ATLAS_DEPLOY_HOOK
+with an HTTPS POST hook for a host tracking main. Manually run Atlas on main
+after merge to trigger it. Check rollout status on the host. A successful
+hook only confirms the request was accepted.
