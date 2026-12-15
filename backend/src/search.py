@@ -4,6 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from backend.src.vectorstore import FaissVectorStore
+from backend.src.retrieval import Hybrid, workflow
 from langchain_groq import ChatGroq
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
@@ -17,6 +18,7 @@ class RAGSearch:
         embedding_model: str = "all-MiniLM-L6-v2",
         llm_model: str = "openai/gpt-oss-120b",
         require_llm: bool = True,
+        store_lock=None,
     ):
         persist_path = Path(persist_dir)
         if not persist_path.is_absolute():
@@ -46,11 +48,13 @@ class RAGSearch:
             else None
         )
 
+        self.retrieve = workflow(Hybrid(self.vectorstore), self.llm, store_lock)
+
         if self.llm:
             print(f"[INFO] Groq LLM initialized: {llm_model}")
 
     def search_and_summarize(self, query: str, top_k: int = 5) -> str:
-        results = self.vectorstore.query(query, top_k)
+        results = self.retrieve(query, top_k)
         texts = [
             r["metadata"].get("text", "")
             for r in results

@@ -11,3 +11,6 @@ python-dotenv
 fastapi>=0.115
 uvicorn[standard]>=0.30
 python-multipart>=0.0.9
+
+langgraph>=1,<2
+langsmith>=0.3,<1
