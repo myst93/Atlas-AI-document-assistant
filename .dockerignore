@@ -1,0 +1,11 @@
+.git
+.venv
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/node_modules
+**/dist
+backend/notebook
+backend/data/uploads
+backend/data/chat_history.sqlite3
+backend/data/vector_store

@@ -113,6 +113,36 @@ to the backend at <http://127.0.0.1:8000>.
 The health endpoint reports whether the FAISS files are available and whether
 the Groq key is configured.
 
+## Run with Docker
+
+Docker Compose builds the frontend and API into one container. The application
+is available at <http://localhost:8000>; the API documentation is at
+<http://localhost:8000/docs>.
+
+Optionally create a `.env` file in the project root to enable AI-generated
+answers:
+
+```dotenv
+GROQ_API_KEY=your_groq_api_key
+```
+
+Build and start the application:
+
+```bash
+docker compose up --build -d
+```
+
+View its logs or stop it with:
+
+```bash
+docker compose logs -f
+docker compose down
+```
+
+Docker volumes preserve uploaded files, chat history, the FAISS index, and the
+downloaded embedding model between container rebuilds. `docker compose down -v`
+also deletes those volumes and their data.
+
 ## Production build
 
 Build the frontend:

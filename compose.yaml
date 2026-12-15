@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      groq_api_key: ${GROQ_API_KEY:-}
+    volumes:
+      - app_data:/app/backend/data
+      - faiss_store:/app/backend/faiss_store
+      - model_cache:/home/app/.cache/huggingface
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - /app/backend/.venv/bin/python
+        - -c
+        - from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=3)
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  app_data:
+  faiss_store:
+  model_cache:
