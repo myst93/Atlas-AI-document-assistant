@@ -374,12 +374,47 @@ Set ATLAS_RERANK=0 in backend/.env to run fusion alone on small hosts.
 Restart after changing settings. LangGraph and LangSmith are already in
 the backend uv lock through LangChain.
 
-### Optional tracing
+### Verify LangSmith tracing
 
-Set LANGSMITH_TRACING=true, LANGSMITH_PROJECT=atlas and LANGSMITH_API_KEY
-in backend/.env and restart. Check Atlas retrieval and the Groq model runs
-in LangSmith. Enable only for approved data. Traces can include chat history,
-questions, retrieved text and generated answers. Keep secrets out of Git.
+For local development put the following settings in backend/.env or the
+repository .env. Process variables take precedence, then backend/.env.
+Keep your existing API key private. Never prefix it with VITE_.
+
+```dotenv
+LANGSMITH_TRACING=true
+LANGSMITH_PROJECT=atlas
+LANGSMITH_API_KEY=replace_with_your_key
+```
+
+Restart the API. Compose reads the root .env by default. To use backend/.env
+instead, run `docker compose --env-file backend/.env up --build -d` with
+GROQ_API_KEY set for chat. Use LANGSMITH_ENDPOINT for a regional endpoint
+and LANGSMITH_WORKSPACE_ID when your key needs a workspace.
+
+1. Open **Search lab** and check for **LangSmith configured**. This checks
+   local settings only. Search a non-sensitive sample document.
+2. Click **Verify trace**. Atlas reads the completed run back from LangSmith.
+   If it is pending, wait a few seconds and try again. Check key permissions,
+   endpoint, workspace and sampling if it stays pending. Read access is
+   required even when uploads work. Use **Open in LangSmith** when available
+   or find the displayed run ID in the project.
+3. Inspect **Atlas search lab** → **Atlas retrieval**. Compare FAISS, BM25,
+   reciprocal rank fusion and optional cross-encoder timings. The first
+   search may include model loading.
+4. Send a chat message and a follow-up. Verify each live response. Filter
+   **Atlas chat** runs by the same thread_id to inspect planning, retrieval
+   and streamed Groq generation together. A missing reranking step can
+   mean fewer than two candidates or ATLAS_RERANK=0.
+
+Verification is limited to the last 512 IDs in the current API process.
+It resets on restart and may miss runs on another worker. Chat links are
+session-only. Verification never creates a public share link.
+
+Only enable tracing for data approved for LangSmith. Traces can contain
+questions, chat history, document text and answers. Set LANGSMITH_HIDE_INPUTS
+and LANGSMITH_HIDE_OUTPUTS to true to hide run payloads. Metadata and errors
+may still contain sensitive details. Set LANGSMITH_TRACING=false and restart
+to disable tracing.
 
 ### Offline tests and model training
 

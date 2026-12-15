@@ -140,7 +140,10 @@ export function useAtlas() {
           .map((line) => line.slice(5).trim())
           .join("\n");
         if (!eventName || !payload) return;
-        if (eventName === "sources") {
+        if (eventName === "trace") {
+          const traceId = JSON.parse(payload) as string;
+          setMessages(current => current.map(m => m.id === assistantId ? {...m, traceId} : m));
+        } else if (eventName === "sources") {
           const sources = JSON.parse(payload) as Source[];
           setMessages((current) =>
             current.map((message) =>

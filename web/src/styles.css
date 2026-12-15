@@ -300,3 +300,7 @@ button:disabled { cursor: not-allowed; }
 .scores {overflow:auto;max-height:280px;margin-top:10px;background:white;border-radius:10px;}
 .scores table {width:100%;color:#41445b;text-align:left;font-variant-numeric:tabular-nums;}
 .scores :is(td,th) {padding:8px;border-bottom:1px solid #eee;text-transform:capitalize;}
+.trace-check {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:#585775;}
+.trace-check button,.trace-check a {color:#583eb0;font-weight:650;text-decoration:underline;text-underline-offset:3px;}
+.trace-check summary {cursor:pointer;}
+.trace-check code {overflow-wrap:anywhere;}

@@ -28,6 +28,7 @@ class BM25:
                 self.postings[word].append((idx, count))
         self.avg = sum(self.lengths) / max(len(metadata), 1) or 1
 
+    @traceable(name="BM25 keyword search")
     def rank(self, query, limit):
         scores = Counter()
         for term in dict.fromkeys(tokens(query)):
@@ -39,6 +40,7 @@ class BM25:
         return [idx for idx, _ in scores.most_common(limit)]
 
 
+@traceable(name="Reciprocal rank fusion")
 def rrf(*rankings, k=60):
     scores = Counter()
     for ranking in rankings:
@@ -56,6 +58,13 @@ class Hybrid:
         self.lexical = None
         self.encoder = None
 
+    @traceable(
+        name="FAISS semantic search", process_outputs=lambda out: {"ids": out[1]}
+    )
+    def dense_search(self, query, limit):
+        vector = self.store.model.encode([query]).astype("float32")
+        return vector, [int(r["index"]) for r in self.store.search(vector, limit)]
+
     def retrieve(self, query, top_k):
         store = self.store
         if not query.strip() or not store.metadata or top_k <= 0:
@@ -63,8 +72,7 @@ class Hybrid:
         if self.lexical is None or len(self.lexical.lengths) != len(store.metadata):
             self.lexical = BM25(store.metadata)
         limit = min(len(store.metadata), max(20, top_k * 3))
-        vector = store.model.encode([query]).astype("float32")
-        dense = [int(r["index"]) for r in store.search(vector, limit)]
+        vector, dense = self.dense_search(query, limit)
         sparse = self.lexical.rank(query, limit)
         fused = rrf(dense, sparse)
         bm25 = {idx: rank for rank, idx in enumerate(sparse, 1)}
@@ -87,6 +95,7 @@ class Hybrid:
                 )
         return results
 
+    @traceable(name="Cross-encoder reranking")
     def rerank(self, query, results):
         if self.encoder is None:
             from sentence_transformers import CrossEncoder

@@ -11,6 +11,7 @@ export type Source = {
 };
 
 export type Message = {
+  traceId?: string;
   id: string;
   role: "user" | "assistant";
   content: string;
