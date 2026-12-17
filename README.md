@@ -5,6 +5,7 @@
 Atlas is a retrieval-augmented generation (RAG) app with a streaming chat interface and a **Search Lab** that shows how keyword search, semantic search, fusion, and reranking order the same passages.
 
 [Quick start](#quick-start) · [Architecture](#architecture) · [Developer guide](docs/developer-guide.md)
+<img width="1600" height="966" alt="image" src="https://github.com/user-attachments/assets/c1b5c799-e043-44ec-a0fd-32993a904940" />
 
 ![Atlas Search Lab showing ranked passages and their scores](docs/search-lab.png)
 
