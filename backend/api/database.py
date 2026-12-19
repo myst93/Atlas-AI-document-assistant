@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Iterator
 from uuid import uuid4
 
+
 ## This is my building of a chatDatabase and updating the values of the Database
 class ChatDatabase:
     def __init__(self, database_path: Path):
