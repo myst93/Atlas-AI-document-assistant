@@ -265,6 +265,7 @@ def upload_document(file: UploadFile = File(...)):
     destination = UPLOAD_DIR / stored_name
     destination.write_bytes(content)
 
+
     try:
         documents = document_loader(destination)
         for document in documents:
