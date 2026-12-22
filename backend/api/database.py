@@ -60,6 +60,7 @@ class ChatDatabase:
             )
         return self.get_conversation(conversation_id)
 
+
     def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
         with self.connect() as connection:
             row = connection.execute(
